@@ -6,7 +6,7 @@ jobs:
     runs-on: ubuntu-latest
     strategy:
       matrix:
-        python-version: [3.9, 3.8, 3.7, 3.6]
+        python-version: ["3.14", "3.13", "3.12", "3.11", "3.10"]
         event-loop: [asyncio, uvloop]
 
     steps:
@@ -31,7 +31,7 @@ jobs:
           flake8 .
       - name: Lint with isort
         run: |
-          isort -rc -c . || (isort -rc -df . && return 1)
+          isort -c . || (isort --df . && return 1)
       - name: Lint with checkdocs
         run: |
           python setup.py checkdocs

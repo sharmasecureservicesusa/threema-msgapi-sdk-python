@@ -109,7 +109,8 @@ async def send_file(connection):
     message = FileMessage(
         connection=connection,
         to_id='ECHOECHO',
-        file_path='res/some_file.zip'
+        file_path='res/some_file.zip',
+        caption="Here's that file I mentioned",
     )
     return await message.send()
 
@@ -154,6 +155,4 @@ if __name__ == '__main__':
     util.enable_logging(logbook.WARNING)
     log_handler = logbook.more.ColorizedStderrHandler()
     with log_handler.applicationbound():
-        loop = asyncio.get_event_loop()
-        loop.run_until_complete(main())
-        loop.close()
+        asyncio.run(main())

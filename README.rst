@@ -1,8 +1,6 @@
 Threema Gateway API
 ===================
 
-|Travis| |codecov|
-
 **threema-gateway** is a Python 3 module for the Threema gateway service.
 This API can be used to send and receive text messages to and from any Threema
 user.
@@ -69,6 +67,21 @@ the Threema gateway. Run the following command to see usage information:
 
     $ threema-gateway --help
 
+Gateway API Endpoint
+--------------------
+
+The default Gateway API Endpoint URL used is https://msgapi.threema.ch/.
+
+If you are a Threema OnPrem customer or have another reason to use a different
+Gateway API Endpoint, you may override the URL as follows:
+
+.. code-block:: bash
+
+    $ export GATEWAY_API_URL=https://onprem.myinstance.tld/msgapi
+
+Any following calls to ``threema-gateway`` will then use the supplied Gateway
+API Endpoint URL.
+
 Examples
 ********
 
@@ -105,7 +118,7 @@ optional ``dev`` requirements of the project in an editable environment:
 
 .. code-block:: bash
 
-    $ git clone https://github.com/lgrahl/threema-msgapi-sdk-python.git
+    $ git clone https://github.com/threema-ch/threema-msgapi-sdk-python.git
     $ cd threema-msgapi-sdk-python
     $ pip install -e .[dev]
 
@@ -116,7 +129,7 @@ imports (``isort``) and run the project's tests:
 .. code-block:: bash
 
     $ flake8 .
-    $ isort -rc .
+    $ isort .
     $ py.test
 
 You should also run the type checker that might catch some additional bugs:
@@ -125,34 +138,7 @@ You should also run the type checker that might catch some additional bugs:
 
     $ mypy setup.py tests examples threema
 
-Reporting Security Issues
-*************************
-
-Please report security issues directly to one or both of the following
-contacts:
-
--  Danilo Bargen
-
-   -  Email: mail@dbrgn.ch
-   -  Threema: EBEP4UCA
-   -  GPG: `EA456E8BAF0109429583EED83578F667F2F3A5FA`_
-
--  Lennart Grahl
-
-   -  Email: lennart.grahl@gmail.com
-   -  Threema: MSFVEW6C
-   -  GPG: `3FDB14868A2B36D638F3C495F98FBED10482ABA6`_
-
 .. _asyncio: https://docs.python.org/3/library/asyncio.html
 .. _venv: https://docs.python.org/3/library/venv.html
 .. _virtualenvwrapper: https://virtualenvwrapper.readthedocs.io/
 .. _libsodium: https://download.libsodium.org/doc/installation/index.html
-
-.. |Travis| image:: https://travis-ci.org/lgrahl/threema-msgapi-sdk-python.svg?branch=master
-   :target: https://travis-ci.org/lgrahl/threema-msgapi-sdk-python
-.. |codecov| image:: https://codecov.io/gh/lgrahl/threema-msgapi-sdk-python/branch/master/graph/badge.svg
-   :target: https://codecov.io/gh/lgrahl/threema-msgapi-sdk-python
-.. |PyPI| image:: https://badge.fury.io/py/threema.gateway.svg
-   :target: https://badge.fury.io/py/threema.gateway
-.. _EA456E8BAF0109429583EED83578F667F2F3A5FA: https://keybase.io/dbrgn
-.. _3FDB14868A2B36D638F3C495F98FBED10482ABA6: https://keybase.io/lgrahl

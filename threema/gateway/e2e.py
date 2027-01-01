@@ -13,7 +13,10 @@ import json
 import mimetypes
 import os
 import struct
-from typing import Tuple
+from typing import (
+    Optional,
+    Tuple,
+)
 
 import libnacl
 import libnacl.encode
@@ -55,13 +58,13 @@ __all__ = (
 
 BLOB_ID_LENGTH = 16
 
-# A box can contain up to 4000 bytes, so this should be sufficient.
+# A box can contain up to 7812 bytes, so this should be sufficient.
 # The remaining POST parameters aren't that big.
 # See: https://gateway.threema.ch/en/developer/api
-MAX_HTTP_REQUEST_SIZE = 8192
+MAX_HTTP_REQUEST_SIZE = 16384
 
 
-def _pk_encrypt(key_pair: Tuple[Key, Key], data: bytes, nonce: bytes = None):
+def _pk_encrypt(key_pair: Tuple[Key, Key], data: bytes, nonce: Optional[bytes] = None):
     """
     Encrypt data by using public-key encryption.
 
@@ -79,6 +82,7 @@ def _pk_encrypt(key_pair: Tuple[Key, Key], data: bytes, nonce: bytes = None):
     """
     # Assemble and encrypt the payload
     private, public = key_pair
+    Key.ensure_valid_public_key(public)
     box = libnacl.public.Box(sk=private, pk=public)
     return box.encrypt(data, nonce=nonce, pack_nonce=False)
 
@@ -100,6 +104,7 @@ def _pk_decrypt(key_pair: Tuple[Key, Key], nonce: bytes, data: bytes):
     """
     # Decrypt payload
     private, public = key_pair
+    Key.ensure_valid_public_key(public)
     box = libnacl.public.Box(sk=private, pk=public)
     return box.decrypt(data, nonce=nonce)
 
@@ -241,7 +246,7 @@ def add_callback_route(
     if receive_handler is None:
         receive_handler = Message.receive
     context = CallbackContext(
-        connection.secret.encode('ascii'),
+        connection.secret.encode('utf-8'),
         connection,
         message_handler,
         receive_handler,
@@ -437,8 +442,9 @@ class Message(AioRunMixin, metaclass=abc.ABCMeta):
         # Get content data
         await self.pack(writer)
 
-        # Generate 0 < padding < 256
-        padding_length = randint(1, 255)
+        # Generate 0 < padding < 256; at least 32 bytes of padded_data,
+        # 1 extra byte was written for the message type
+        padding_length = max(randint(1, 255), 32 - (len(writer) - 1))
         # Add padding to data
         writer.writeexactly(bytes([padding_length] * padding_length))
 
@@ -1135,6 +1141,7 @@ class FileMessage(Message):
           be used instead of passing the key directly.
         - `file_path`: The path to a file.
         - `thumbnail_path`: The path to a thumbnail of the file.
+        - `caption`: Caption of the file.
 
     Arguments for an existing message:
         - `payload`: The remaining byte sequence of a decrypted
@@ -1151,7 +1158,7 @@ class FileMessage(Message):
     def __init__(
             self, connection,
             file_content=None, mime_type=None, file_name='file', file_path=None,
-            thumbnail_content=None, thumbnail_path=None,
+            thumbnail_content=None, thumbnail_path=None, caption=None,
             from_data=None, **kwargs
     ):
         super().__init__(connection, Message.Type.file_message,
@@ -1172,6 +1179,7 @@ class FileMessage(Message):
             self._file_path = file_path
             self._thumbnail_content = thumbnail_content
             self._thumbnail_path = thumbnail_path
+            self._caption = caption
         else:
             self._file_content = from_data['file_content']
             self._mime_type = from_data['mime_type']
@@ -1179,6 +1187,7 @@ class FileMessage(Message):
             self._file_path = None
             self._thumbnail_content = from_data['thumbnail_content']
             self._thumbnail_path = None
+            self._caption = from_data['caption']
 
     @property
     def file_content(self):
@@ -1264,6 +1273,10 @@ class FileMessage(Message):
             'i': 0,
         }
 
+        # Add caption (if any)
+        if self._caption:
+            content["d"] = self._caption
+
         # Encrypt and upload thumbnail (if any)
         thumbnail_content = self.thumbnail_content
         if thumbnail_content is not None:
@@ -1275,7 +1288,7 @@ class FileMessage(Message):
 
         # Pack payload (compact JSON encoding)
         try:
-            content = json.dumps(content, separators=(',', ':')).encode('ascii')
+            content = json.dumps(content, separators=(',', ':')).encode('utf-8')
         except UnicodeError as exc:
             raise MessageError('Could not encode JSON') from exc
 
@@ -1286,7 +1299,7 @@ class FileMessage(Message):
     async def unpack(cls, connection, parameters, key_pair, reader):
         # Get payload
         try:
-            content = bytes(reader.readexactly(len(reader))).decode('ascii')
+            content = bytes(reader.readexactly(len(reader))).decode('utf-8')
         except UnicodeError as exc:
             raise MessageError('Could not decode JSON') from exc
 
@@ -1310,6 +1323,7 @@ class FileMessage(Message):
         except binascii.Error as exc:
             raise MessageError('Could not convert hex-encoded secret key') from exc
         thumbnail_id = content.get('t')
+        caption = content.get('d')
 
         # Download and decrypt thumbnail (if any)
         if thumbnail_id is not None:
@@ -1336,4 +1350,5 @@ class FileMessage(Message):
             'mime_type': mime_type,
             'file_name': file_name,
             'thumbnail_content': thumbnail_content,
+            'caption': caption,
         }))
